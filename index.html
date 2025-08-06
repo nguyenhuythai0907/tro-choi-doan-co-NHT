@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò chơi Đoán Cờ Các Nước</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            touch-action: manipulation;
+        }
+        .quiz-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .star {
+            transition: color 0.5s ease, transform 0.5s ease;
+        }
+        .star.active {
+             transform: scale(1.2);
+        }
+        .correct-answer {
+            animation: pulse-green 1s;
+        }
+        .incorrect-answer {
+            animation: pulse-red 1s;
+        }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .fireworks-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-md mx-auto">
+        <!-- Start Screen -->
+        <div id="start-screen" class="quiz-card rounded-3xl shadow-2xl p-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-4">Bé tên là gì?</h1>
+            <input type="text" id="player-name-input" value="Trí Đức" class="w-full text-center text-xl p-3 border-2 border-violet-300 rounded-xl mb-6 focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none">
+            <button id="start-game-button" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-xl text-xl transition-transform transform hover:scale-105">
+                Bắt đầu chơi!
+            </button>
+        </div>
+
+        <!-- Main Quiz Screen -->
+        <div id="quiz-screen" class="hidden quiz-card rounded-3xl shadow-2xl p-6 md:p-8 text-center">
+            <div id="progress-bar" class="flex justify-center items-center mb-4 space-x-2"></div>
+            <p class="text-lg font-semibold text-gray-600 mb-4">Câu <span id="question-number">1</span>/8</p>
+            
+            <div class="flex justify-center items-center gap-2 mb-4">
+                <h2 id="question-title" class="text-xl md:text-2xl font-bold text-slate-800">Đây là cờ của nước nào?</h2>
+                <!-- **NEW: Replay Question Button** -->
+                <button id="replay-question-button" class="p-2 rounded-full hover:bg-gray-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-arrow-repeat text-blue-500" viewBox="0 0 16 16">
+                        <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/>
+                        <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.5A4.5 4.5 0 0 0 8 3zM3.5 13.5A4.5 4.5 0 0 0 8 16a4.5 4.5 0 0 0 4.5-4.5H11A3.5 3.5 0 0 1 8 15a3.5 3.5 0 0 1-3.5-3.5H3.5z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex justify-center mb-6">
+                <img id="flag-image" src="" alt="Quốc kỳ" class="w-48 h-32 md:w-60 md:h-40 object-cover rounded-xl border-4 border-white shadow-lg">
+            </div>
+            <div id="options-container" class="grid grid-cols-1 gap-4"></div>
+            <div id="feedback-message" class="mt-6 text-2xl font-bold h-8"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden quiz-card rounded-3xl shadow-2xl p-8 text-center">
+            <div id="trophy-icon" class="text-8xl mb-4 animate-bounce">🏆</div>
+            <h2 id="result-title" class="text-3xl font-bold text-yellow-500 mb-2">Chúc Mừng Trí Đức!</h2>
+            <p class="text-xl text-gray-700 mb-4">Bé đã hoàn thành xuất sắc!</p>
+            <p class="text-2xl font-semibold text-slate-800 mb-6">Tổng điểm của bé: <span id="final-score">0</span> ⭐</p>
+            <button id="play-again-button" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl text-xl transition-transform transform hover:scale-105">
+                Chơi lại
+            </button>
+        </div>
+    </div>
+
+    <canvas id="fireworks-canvas" class="fireworks-canvas"></canvas>
+
+    <script>
+        // --- DATA ---
+        const countries = [ { name: 'Việt Nam', code: 'vn' }, { name: 'Nhật Bản', code: 'jp' }, { name: 'Hoa Kỳ', code: 'us' }, { name: 'Hàn Quốc', code: 'kr' }, { name: 'Trung Quốc', code: 'cn' }, { name: 'Thái Lan', code: 'th' }, { name: 'Pháp', code: 'fr' }, { name: 'Đức', code: 'de' }, { name: 'Vương quốc Anh', code: 'gb' }, { name: 'Canada', code: 'ca' }, { name: 'Úc', code: 'au' }, { name: 'Brazil', code: 'br' }, { name: 'Ý', code: 'it' }, { name: 'Tây Ban Nha', code: 'es' }, { name: 'Nga', code: 'ru' } ];
+        const TOTAL_QUESTIONS = 8;
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const playerNameInput = document.getElementById('player-name-input');
+        const startGameButton = document.getElementById('start-game-button');
+        const progressBar = document.getElementById('progress-bar');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTitleEl = document.getElementById('question-title');
+        const replayQuestionButton = document.getElementById('replay-question-button');
+        const flagImageEl = document.getElementById('flag-image');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const resultTitleEl = document.getElementById('result-title');
+        const finalScoreEl = document.getElementById('final-score');
+        const playAgainButton = document.getElementById('play-again-button');
+        const fireworksCanvas = document.getElementById('fireworks-canvas');
+        const ctx = fireworksCanvas.getContext('2d');
+
+        // --- STATE VARIABLES ---
+        let playerName = "Trí Đức";
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let questions = [];
+        let synth; 
+        let isAudioReady = false;
+        let currentFullQuestionText = ""; // **NEW: To store full question for replay**
+
+        // --- SOUND & AUDIO ---
+        async function initializeAudio() { if (isAudioReady) return; try { await Tone.start(); synth = new Tone.Synth().toDestination(); isAudioReady = true; } catch (e) { console.error("Could not start audio context: ", e); } }
+        function playCorrectSound() { if (!isAudioReady || !synth) return; const now = Tone.now(); synth.triggerAttackRelease("C4", "8n", now); synth.triggerAttackRelease("E4", "8n", now + 0.1); synth.triggerAttackRelease("G4", "8n", now + 0.2); synth.triggerAttackRelease("C5", "8n", now + 0.3); const clap = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.005, decay: 0.1, sustain: 0 } }).toDestination(); clap.triggerAttackRelease("8n", now); clap.triggerAttackRelease("8n", now + 0.15); }
+        function playIncorrectSound() { if (!isAudioReady || !synth) return; const now = Tone.now(); synth.triggerAttackRelease("A3", "8n", now); synth.triggerAttackRelease("F3", "8n", now + 0.15); }
+        function speak(text, lang = 'vi-VN') { try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = lang; utterance.rate = 0.9; window.speechSynthesis.speak(utterance); } } catch (e) { console.error("Error with speech synthesis:", e); } }
+
+        // --- FIREWORKS EFFECT ---
+        let fireworks = []; let particles = []; function setupCanvas() { fireworksCanvas.width = window.innerWidth; fireworksCanvas.height = window.innerHeight; } function Firework(sx, sy, tx, ty) { this.x = sx; this.y = sy; this.sx = sx; this.sy = sy; this.tx = tx; this.ty = ty; this.distanceToTarget = Math.sqrt(Math.pow(tx - sx, 2) + Math.pow(ty - sy, 2)); this.distanceTraveled = 0; this.coordinates = []; this.coordinateCount = 3; while (this.coordinateCount--) { this.coordinates.push([this.x, this.y]); } this.angle = Math.atan2(ty - sy, tx - sx); this.speed = 2; this.acceleration = 1.05; this.brightness = Math.random() * 50 + 50; this.targetRadius = 1; } Firework.prototype.update = function(index) { this.coordinates.pop(); this.coordinates.unshift([this.x, this.y]); this.speed *= this.acceleration; let vx = Math.cos(this.angle) * this.speed; let vy = Math.sin(this.angle) * this.speed; this.distanceTraveled = Math.sqrt(Math.pow(this.x + vx - this.sx, 2) + Math.pow(this.y + vy - this.sy, 2)); if (this.distanceTraveled >= this.distanceToTarget) { createParticles(this.tx, this.ty); fireworks.splice(index, 1); } else { this.x += vx; this.y += vy; } }; Firework.prototype.draw = function() { ctx.beginPath(); ctx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]); ctx.lineTo(this.x, this.y); ctx.strokeStyle = `hsl(${Math.random() * 360}, 100%, ${this.brightness}%)`; ctx.stroke(); }; function Particle(x, y) { this.x = x; this.y = y; this.coordinates = []; this.coordinateCount = 5; while (this.coordinateCount--) { this.coordinates.push([this.x, this.y]); } this.angle = Math.random() * Math.PI * 2; this.speed = Math.random() * 10 + 1; this.friction = 0.95; this.gravity = 1; this.hue = Math.random() * 360; this.brightness = Math.random() * 50 + 50; this.alpha = 1; this.decay = Math.random() * 0.03 + 0.015; } Particle.prototype.update = function(index) { this.coordinates.pop(); this.coordinates.unshift([this.x, this.y]); this.speed *= this.friction; this.x += Math.cos(this.angle) * this.speed; this.y += Math.sin(this.angle) * this.speed + this.gravity; this.alpha -= this.decay; if (this.alpha <= this.decay) { particles.splice(index, 1); } }; Particle.prototype.draw = function() { ctx.beginPath(); ctx.moveTo(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1]); ctx.lineTo(this.x, this.y); ctx.strokeStyle = `hsla(${this.hue}, 100%, ${this.brightness}%, ${this.alpha})`; ctx.stroke(); }; function createParticles(x, y) { let particleCount = 30; while (particleCount--) { particles.push(new Particle(x, y)); } } let fireworksInterval; function launchFireworks() { if(fireworksInterval) clearInterval(fireworksInterval); fireworks = []; particles = []; let fireworkCount = 0; fireworksInterval = setInterval(() => { if (fireworkCount >= 5) { clearInterval(fireworksInterval); return; } const startX = fireworksCanvas.width / 2; const startY = fireworksCanvas.height; const endX = Math.random() * fireworksCanvas.width; const endY = Math.random() * fireworksCanvas.height / 2; fireworks.push(new Firework(startX, startY, endX, endY)); fireworkCount++; }, 300); } function loop() { requestAnimationFrame(loop); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height); ctx.globalCompositeOperation = 'lighter'; for (let i = fireworks.length - 1; i >= 0; i--) { fireworks[i].draw(); fireworks[i].update(i); } for (let i = particles.length - 1; i >= 0; i--) { particles[i].draw(); particles[i].update(i); } } window.addEventListener('resize', setupCanvas);
+
+        // --- GAME LOGIC ---
+        function shuffleArray(array) { for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; } }
+        function generateQuestions() { const shuffledCountries = [...countries]; shuffleArray(shuffledCountries); questions = []; const selectedCountries = shuffledCountries.slice(0, TOTAL_QUESTIONS); for (const correctCountry of selectedCountries) { const options = [correctCountry]; const otherCountries = countries.filter(c => c.code !== correctCountry.code); shuffleArray(otherCountries); for (let i = 0; i < 2; i++) { options.push(otherCountries[i]); } shuffleArray(options); questions.push({ flagUrl: `https://flagcdn.com/w320/${correctCountry.code}.png`, options: options, correctAnswer: correctCountry.name }); } }
+
+        async function showQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                showResult();
+                return;
+            }
+            await initializeAudio();
+            const question = questions[currentQuestionIndex];
+            questionNumberEl.textContent = currentQuestionIndex + 1;
+            
+            const questionText = `${playerName} ơi, đây là cờ của nước nào?`;
+            questionTitleEl.textContent = questionText;
+            
+            flagImageEl.src = question.flagUrl;
+            optionsContainer.innerHTML = '';
+            feedbackMessageEl.textContent = '';
+            feedbackMessageEl.className = 'mt-6 text-2xl font-bold h-8';
+            const optionLetters = ['A', 'B', 'C'];
+
+            // **UPDATED: Build the full text to be spoken**
+            const optionsToSpeak = question.options.map((option, index) => {
+                return `Đáp án ${optionLetters[index]} là ${option.name}`;
+            }).join('. ');
+
+            currentFullQuestionText = `${questionText}. ${optionsToSpeak}.`;
+            speak(currentFullQuestionText, 'vi-VN');
+
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'flex items-center justify-between w-full p-4 bg-violet-200 hover:bg-violet-300 text-slate-800 font-semibold rounded-xl text-lg transition-all duration-200 transform hover:scale-105';
+                button.innerHTML = `<span>${optionLetters[index]}. ${option.name}</span> <span class="speak-btn text-2xl" data-text="${option.name}"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" class="bi bi-volume-up-fill text-violet-600" viewBox="0 0 16 16"><path d="M11.536 14.01A8.473 8.473 0 0 0 14.026 8a8.473 8.473 0 0 0-2.49-6.01l-.708.707A7.476 7.476 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303l.708.707z"/><path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.482 5.482 0 0 1 11.025 8a5.482 5.482 0 0 1-1.61 3.89l.706.706z"/><path d="M8.707 11.182A4.486 4.486 0 0 0 10.025 8a4.486 4.486 0 0 0-1.318-3.182L8 5.525A3.489 3.489 0 0 1 9.025 8 3.49 3.49 0 0 1 8 10.475l.707.707zM6.717 3.55A.5.5 0 0 1 7 4v8a.5.5 0 0 1-.812.39L3.825 10.5H1.5A.5.5 0 0 1 1 10V6a.5.5 0 0 1 .5-.5h2.325l2.363-1.89a.5.5 0 0 1 .529-.06z"/></svg></span>`;
+                button.addEventListener('click', () => selectAnswer(option.name, button));
+                const speakBtn = button.querySelector('.speak-btn');
+                speakBtn.addEventListener('click', (e) => { e.stopPropagation(); initializeAudio(); speak(speakBtn.dataset.text, 'vi-VN'); });
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        async function selectAnswer(selectedAnswer, button) {
+            await initializeAudio();
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+            const correct = selectedAnswer === questions[currentQuestionIndex].correctAnswer;
+            const correctAnswerName = questions[currentQuestionIndex].correctAnswer;
+
+            if (correct) {
+                score++;
+                feedbackMessageEl.textContent = 'Đúng rồi, hoan hô!';
+                feedbackMessageEl.className += ' text-green-500';
+                button.classList.add('correct-answer', 'bg-green-400');
+                updateProgressBar(true);
+                playCorrectSound();
+                speak(`${playerName} giỏi quá! Đúng rồi! Đây là cờ nước ${correctAnswerName}.`, 'vi-VN');
+                launchFireworks();
+            } else {
+                feedbackMessageEl.textContent = 'Ôi, sai mất rồi!';
+                feedbackMessageEl.className += ' text-red-500';
+                button.classList.add('incorrect-answer', 'bg-red-400');
+                updateProgressBar(false);
+                playIncorrectSound();
+                speak(`Tiếc quá ${playerName} ơi. Sai rồi. Đáp án đúng là ${correctAnswerName}.`, 'vi-VN');
+                buttons.forEach(btn => { if (btn.textContent.includes(correctAnswerName)) { btn.classList.add('bg-green-400'); } });
+            }
+            currentQuestionIndex++;
+            setTimeout(() => { showQuestion(); }, 5500);
+        }
+        
+        function updateProgressBar(correct) { const stars = progressBar.querySelectorAll('.star'); if (correct && score > 0) { const starToActivate = stars[score - 1]; starToActivate.classList.remove('text-gray-300'); starToActivate.classList.add('text-yellow-400', 'active'); } }
+        function initializeProgressBar() { progressBar.innerHTML = ''; for (let i = 0; i < TOTAL_QUESTIONS; i++) { const star = document.createElement('span'); star.className = 'star text-3xl text-gray-300'; star.innerHTML = '⭐'; progressBar.appendChild(star); } }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultTitleEl.textContent = `Chúc Mừng ${playerName}!`;
+            finalScoreEl.textContent = score;
+            const trophyIcon = document.getElementById('trophy-icon');
+            if (score >= 7) { trophyIcon.textContent = '🏆'; } else if (score >= 4) { trophyIcon.textContent = '🏅'; } else { trophyIcon.textContent = '👍'; }
+        }
+
+        function runGame() {
+            playerName = playerNameInput.value.trim();
+            if (playerName === "") {
+                playerName = "Bạn"; // Fallback name
+            }
+            startScreen.classList.add('hidden');
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            generateQuestions();
+            initializeProgressBar();
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            showQuestion();
+        }
+        
+        function showStartScreen() {
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            playerNameInput.value = "Trí Đức";
+        }
+
+        // Event Listeners
+        startGameButton.addEventListener('click', runGame);
+        playAgainButton.addEventListener('click', showStartScreen);
+        // **NEW: Replay button event listener**
+        replayQuestionButton.addEventListener('click', () => {
+            if (currentFullQuestionText) {
+                speak(currentFullQuestionText, 'vi-VN');
+            }
+        });
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            setupCanvas();
+            loop();
+            showStartScreen();
+        };
+    </script>
+</body>
+</html>
+
